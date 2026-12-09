@@ -53,31 +53,31 @@ const INITIAL_DATA: any = {
     openingUpi: 46200,
   },
   employees: [
-    { id: 'EMP-01', name: 'Irfan Khan', role: 'OWNER', designation: 'Managing Director', baseSalary: 0, monthlyTarget: 500000, targetBonus: 0, achievedSales: 412000, upsellCount: 24, upsellBonusPerItem: 0, presentDays: 9, lateDays: 0, absentDays: 0, bonus: 0 },
+    { id: 'EMP-01', name: 'Ikbal', role: 'OWNER', designation: 'Managing Director', baseSalary: 0, monthlyTarget: 500000, targetBonus: 0, achievedSales: 412000, upsellCount: 24, upsellBonusPerItem: 0, presentDays: 9, lateDays: 0, absentDays: 0, bonus: 0 },
     { id: 'EMP-02', name: 'Rajesh Sharma', role: 'MANAGER', designation: 'Store Operations Manager', baseSalary: 28000, monthlyTarget: 650000, targetBonus: 6000, achievedSales: 548000, upsellCount: 19, upsellBonusPerItem: 75, presentDays: 9, lateDays: 1, absentDays: 0, bonus: 2500 },
-    { id: 'EMP-03', name: 'Amit Verma', role: 'STAFF', designation: 'Senior Floor Executive', baseSalary: 16500, monthlyTarget: 350000, targetBonus: 4000, achievedSales: 312500, upsellCount: 28, upsellBonusPerItem: 50, presentDays: 8, lateDays: 2, absentDays: 1, bonus: 1200 },
+    { id: 'EMP-03', name: 'Mujahidul', role: 'STAFF', designation: 'Senior Floor Executive', baseSalary: 16500, monthlyTarget: 350000, targetBonus: 4000, achievedSales: 312500, upsellCount: 28, upsellBonusPerItem: 50, presentDays: 8, lateDays: 2, absentDays: 1, bonus: 1200 },
     { id: 'EMP-04', name: 'Sneha Patel', role: 'STAFF', designation: 'Billing & Counter Executive', baseSalary: 15500, monthlyTarget: 320000, targetBonus: 3500, achievedSales: 334000, upsellCount: 34, upsellBonusPerItem: 50, presentDays: 9, lateDays: 0, absentDays: 0, bonus: 1800 },
     { id: 'EMP-05', name: 'Priya Nair, CA', role: 'ACCOUNTANT', designation: 'Chief Financial Accountant', baseSalary: 32000, monthlyTarget: 0, targetBonus: 0, achievedSales: 0, upsellCount: 0, upsellBonusPerItem: 0, presentDays: 9, lateDays: 0, absentDays: 0, bonus: 0 },
   ],
   attendance: [
     { id: 'ATT-101', empId: 'EMP-02', empName: 'Rajesh Sharma', date: TODAY_ISO, checkIn: '09:02 AM', checkOut: '08:45 PM', status: 'PRESENT', late: false },
-    { id: 'ATT-102', empId: 'EMP-03', empName: 'Amit Verma', date: TODAY_ISO, checkIn: '09:24 AM', checkOut: '08:30 PM', status: 'LATE', late: true },
+    { id: 'ATT-102', empId: 'EMP-03', empName: 'Mujahidul', date: TODAY_ISO, checkIn: '09:24 AM', checkOut: '08:30 PM', status: 'LATE', late: true },
     { id: 'ATT-103', empId: 'EMP-04', empName: 'Sneha Patel', date: TODAY_ISO, checkIn: '08:55 AM', checkOut: '08:40 PM', status: 'PRESENT', late: false },
   ],
   ledgerTransactions: [
     { id: 'TXN-004', date: TODAY_ISO, account: 'CASH', type: 'INFLOW', category: 'Cash Sales', amount: 29800, ref: 'CSH-8845', desc: 'Morning & Afternoon Cash Sales', user: 'Sneha Patel', status: 'APPROVED' },
     { id: 'TXN-005', date: TODAY_ISO, account: 'CASH', type: 'INFLOW', category: 'Customer Udhar Recovery', amount: 6500, ref: 'UDH-119', desc: 'Cash Recovery - Metro Bakers', user: 'Rajesh Sharma', status: 'APPROVED' },
-    { id: 'TXN-006', date: TODAY_ISO, account: 'CASH', type: 'OUTFLOW', category: 'Cash Expenses', amount: 1850, ref: 'EXP-409', desc: 'Packaging Bags & Thermal Rolls', user: 'Amit Verma', status: 'APPROVED' },
+    { id: 'TXN-006', date: TODAY_ISO, account: 'CASH', type: 'OUTFLOW', category: 'Cash Expenses', amount: 1850, ref: 'EXP-409', desc: 'Packaging Bags & Thermal Rolls', user: 'Mujahidul', status: 'APPROVED' },
     { id: 'TXN-104', date: TODAY_ISO, account: 'BANK', type: 'INFLOW', category: 'Bank Sales Receipts', amount: 14600, ref: 'POS-7749', desc: 'Card & NetBanking Receipts', user: 'Sneha Patel', status: 'APPROVED' },
     { id: 'TXN-105', date: TODAY_ISO, account: 'BANK', type: 'OUTFLOW', category: 'EMI Deduction', amount: 28450, ref: 'NACH-UJJ-09', desc: 'Ujjivan SFB Business Loan EMI', user: 'Priya Nair, CA', status: 'APPROVED' },
-    { id: 'TXN-203', date: TODAY_ISO, account: 'UPI', type: 'INFLOW', category: 'UPI Sales', amount: 24950, ref: 'PPE-5542', desc: 'PhonePe / GPay QR Receipts', user: 'Amit Verma', status: 'APPROVED' },
+    { id: 'TXN-203', date: TODAY_ISO, account: 'UPI', type: 'INFLOW', category: 'UPI Sales', amount: 24950, ref: 'PPE-5542', desc: 'PhonePe / GPay QR Receipts', user: 'Mujahidul', status: 'APPROVED' },
   ],
   dailySales: [
-    { id: 'DS-20261209', date: TODAY_ISO, staffId: 'EMP-03', staffName: 'Amit Verma', openingCash: 84500, cashSales: 29800, upiSales: 24950, bankSales: 14600, creditSales: 3100, refunds: 650, cogs: 49800, actualClosingCash: 118950, customers: 122, visitors: 164, purchases: 129, upsellItems: 11, remarks: 'Closing shift report submitted for owner audit.', status: 'PENDING', syncedToLedger: false },
+    { id: 'DS-20261209', date: TODAY_ISO, staffId: 'EMP-03', staffName: 'Mujahidul', openingCash: 84500, cashSales: 29800, upiSales: 24950, bankSales: 14600, creditSales: 3100, refunds: 650, cogs: 49800, actualClosingCash: 118950, customers: 122, visitors: 164, purchases: 129, upsellItems: 11, remarks: 'Closing shift report submitted for owner audit.', status: 'PENDING', syncedToLedger: false },
   ],
   expenses: [
-    { id: 'EXP-403', date: TODAY_ISO, category: 'Packaging', amount: 1850, method: 'CASH', desc: 'Eco carry bags & barcode labels', receipt: 'receipt_403.jpg', submittedBy: 'Amit Verma', isPersonal: false, status: 'APPROVED' },
-    { id: 'EXP-404', date: TODAY_ISO, category: 'Personal Withdrawal', amount: 12000, method: 'BANK', desc: 'Owner family medical & home draw', receipt: 'self_draw.pdf', submittedBy: 'Irfan Khan', isPersonal: true, status: 'APPROVED' },
+    { id: 'EXP-403', date: TODAY_ISO, category: 'Packaging', amount: 1850, method: 'CASH', desc: 'Eco carry bags & barcode labels', receipt: 'receipt_403.jpg', submittedBy: 'Mujahidul', isPersonal: false, status: 'APPROVED' },
+    { id: 'EXP-404', date: TODAY_ISO, category: 'Personal Withdrawal', amount: 12000, method: 'BANK', desc: 'Owner family medical & home draw', receipt: 'self_draw.pdf', submittedBy: 'Ikbal', isPersonal: true, status: 'APPROVED' },
     { id: 'EXP-405', date: TODAY_ISO, category: 'Electricity', amount: 8450, method: 'UPI', desc: 'Commercial Meter Bill - APDCL', receipt: 'apdcl_dec.pdf', submittedBy: 'Rajesh Sharma', isPersonal: false, status: 'PENDING' },
   ],
   loans: [
@@ -91,15 +91,15 @@ const INITIAL_DATA: any = {
     { id: 'CUS-01', name: 'Metro Bakers & Confectionery', phone: '+91 98642 11004', totalCredit: 48500, recovered: 31500, lastPaymentDate: TODAY_ISO, nextFollowUp: '2026-12-12', history: [] },
   ],
   auditLogs: [
-    { id: 'AUD-901', timestamp: `${TODAY_ISO} 19:45`, user: 'Amit Verma (STAFF)', action: 'SUBMIT_DAILY_SALES', entity: 'DS-20261209', details: 'Submitted closing report ₹71,800 net sales' },
+    { id: 'AUD-901', timestamp: `${TODAY_ISO} 19:45`, user: 'Mujahidul (STAFF)', action: 'SUBMIT_DAILY_SALES', entity: 'DS-20261209', details: 'Submitted closing report ₹71,800 net sales' },
   ],
 };
 
 const ROLE_CONFIG: any = {
-  OWNER: { label: 'Owner / Admin', user: 'Irfan Khan', badge: 'bg-amber-500/20 text-amber-300 border-amber-500/40', allowedTabs: ['dashboard', 'recovery', 'ledgers', 'sales', 'reconciliation', 'expenses', 'loans', 'suppliers', 'customers', 'staff', 'pnl', 'reports', 'audit'], canApprove: true, canSeeSensitive: true },
+  OWNER: { label: 'Owner / Admin', user: 'Ikbal', badge: 'bg-amber-500/20 text-amber-300 border-amber-500/40', allowedTabs: ['dashboard', 'recovery', 'ledgers', 'sales', 'reconciliation', 'expenses', 'loans', 'suppliers', 'customers', 'staff', 'pnl', 'reports', 'audit'], canApprove: true, canSeeSensitive: true },
   MANAGER: { label: 'Store Manager', user: 'Rajesh Sharma', badge: 'bg-sky-500/20 text-sky-300 border-sky-500/40', allowedTabs: ['dashboard', 'sales', 'reconciliation', 'expenses', 'suppliers', 'customers', 'staff', 'reports'], canApprove: false, canSeeSensitive: false },
   ACCOUNTANT: { label: 'Accountant', user: 'Priya Nair, CA', badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40', allowedTabs: ['dashboard', 'ledgers', 'sales', 'reconciliation', 'expenses', 'loans', 'suppliers', 'customers', 'pnl', 'reports', 'audit'], canApprove: false, canSeeSensitive: true },
-  STAFF: { label: 'Floor / Billing Staff', user: 'Amit Verma', badge: 'bg-purple-500/20 text-purple-300 border-purple-500/40', allowedTabs: ['staff_portal', 'sales', 'expenses'], canApprove: false, canSeeSensitive: false },
+  STAFF: { label: 'Floor / Billing Staff', user: 'Mujahidul', badge: 'bg-purple-500/20 text-purple-300 border-purple-500/40', allowedTabs: ['staff_portal', 'sales', 'expenses'], canApprove: false, canSeeSensitive: false },
 };
 
 const NAV_ITEMS = [
@@ -561,7 +561,7 @@ export default function IKMartRecoveryMission() {
                     <p className="text-slate-400">Achieved: {formatINR(emp.achievedSales)} / Target: {formatINR(emp.monthlyTarget)} • Extra Bonus: {formatINR(emp.targetBonus)}</p>
                   </div>
                   {role === 'OWNER' && (
-                    <button onClick={() => setShowTargetModal(emp)} className="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold">Set Target & Bonus</button>
+                    <button onClick={() => setShowTargetModal(emp)} className="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold">Edit Name &amp; Target</button>
                   )}
                 </div>
               ))}
@@ -862,16 +862,21 @@ export default function IKMartRecoveryMission() {
           <form onSubmit={(e: any) => {
             e.preventDefault();
             const fd = new FormData(e.target);
-            setDb({ ...db, employees: db.employees.map((emp: any) => emp.id === showTargetModal.id ? { ...emp, monthlyTarget: Number(fd.get('target')), targetBonus: Number(fd.get('bonus')), upsellBonusPerItem: Number(fd.get('upsell')) } : emp) });
+            const newName = String(fd.get('name')).trim() || showTargetModal.name;
+            setDb({ ...db, employees: db.employees.map((emp: any) => emp.id === showTargetModal.id ? { ...emp, name: newName, role: String(fd.get('empRole')), monthlyTarget: Number(fd.get('target')), targetBonus: Number(fd.get('bonus')), upsellBonusPerItem: Number(fd.get('upsell')) } : emp) });
             setShowTargetModal(null);
-            notify('Staff target & bonus updated!');
+            notify(`Updated name & target for ${newName}!`);
           }} className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-md w-full space-y-3 text-xs">
-            <h3 className="text-base font-bold text-white">Set Target & Extra Bonus — {showTargetModal.name}</h3>
+            <h3 className="text-base font-bold text-white">Edit Staff Name, Role &amp; Bonus — {showTargetModal.name}</h3>
+            <input name="name" type="text" defaultValue={showTargetModal.name} placeholder="Full Name" required className="w-full bg-slate-950 border border-amber-500/40 rounded-lg p-2 text-white font-bold" />
+            <select name="empRole" defaultValue={showTargetModal.role} className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white">
+              <option value="OWNER">OWNER</option><option value="MANAGER">MANAGER</option><option value="ACCOUNTANT">ACCOUNTANT</option><option value="STAFF">STAFF</option>
+            </select>
             <input name="target" type="number" defaultValue={showTargetModal.monthlyTarget} placeholder="Monthly Target (₹)" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
             <input name="bonus" type="number" defaultValue={showTargetModal.targetBonus} placeholder="Extra Bonus on Unlock (₹)" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
             <input name="upsell" type="number" defaultValue={showTargetModal.upsellBonusPerItem || 50} placeholder="Per Up-Sell Combo Bonus (₹)" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
             <div className="flex gap-2">
-              <button type="submit" className="flex-1 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold">Update Target</button>
+              <button type="submit" className="flex-1 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold">Save Changes</button>
               <button type="button" onClick={() => setShowTargetModal(null)} className="px-4 py-2 rounded-xl bg-slate-800 text-white">Cancel</button>
             </div>
           </form>
