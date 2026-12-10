@@ -51,6 +51,7 @@ const INITIAL_DATA: any = {
     openingCash: 84500,
     openingBank: 342800,
     openingUpi: 46200,
+    openingRechargeWallet: 12500,
   },
   employees: [
     { id: 'EMP-01', name: 'Ikbal', role: 'OWNER', designation: 'Managing Director', baseSalary: 0, monthlyTarget: 500000, targetBonus: 0, achievedSales: 412000, upsellCount: 24, upsellBonusPerItem: 0, presentDays: 9, lateDays: 0, absentDays: 0, bonus: 0 },
@@ -162,14 +163,25 @@ export default function IKMartRecoveryMission() {
     const cashLedger = computeLedger('CASH', db.businessSettings.openingCash);
     const bankLedger = computeLedger('BANK', db.businessSettings.openingBank);
     const upiLedger = computeLedger('UPI', db.businessSettings.openingUpi);
-    const totalSalesToday = db.dailySales.filter((s: any) => s.date === TODAY_ISO).reduce((s: number, r: any) => s + (r.cashSales + r.upiSales + r.bankSales + r.creditSales + (Number(r.rechargeSales) || 0) - r.refunds), 0);
+
+    const todaySalesRecords = db.dailySales.filter((s: any) => s.date === TODAY_ISO);
+    const totalSalesToday = todaySalesRecords.reduce((s: number, r: any) => s + (r.cashSales + r.upiSales + r.bankSales + r.creditSales + (Number(r.rechargeSales) || 0) - r.refunds), 0);
     const totalSalesMonth = db.dailySales.reduce((s: number, r: any) => s + (r.cashSales + r.upiSales + r.bankSales + r.creditSales + (Number(r.rechargeSales) || 0) - r.refunds), 0);
-    const totalRechargeSalesToday = db.dailySales.filter((s: any) => s.date === TODAY_ISO).reduce((s: number, r: any) => s + (Number(r.rechargeSales) || 0), 0);
-    const totalUdharGivenToday = db.dailySales.filter((s: any) => s.date === TODAY_ISO).reduce((s: number, r: any) => s + (Number(r.creditSales) || 0), 0);
-    const totalUdharRecoveredToday = db.dailySales.filter((s: any) => s.date === TODAY_ISO).reduce((s: number, r: any) => s + (Number(r.udharRecoveredToday) || 0), 0);
-    const adminDailyProfitToday = db.dailySales.filter((s: any) => s.date === TODAY_ISO).reduce((s: number, r: any) => s + (Number(r.adminDailyProfit) || 0), 0);
-    const latestWithWallet = [...db.dailySales].reverse().find((s: any) => s.rechargeWalletBalance !== undefined && s.rechargeWalletBalance !== '');
-    const currentRechargeWallet = latestWithWallet ? Number(latestWithWallet.rechargeWalletBalance) : 0;
+    const totalRechargeSalesToday = todaySalesRecords.reduce((s: number, r: any) => s + (Number(r.rechargeSales) || 0), 0);
+    const totalRechargeSalesMonth = db.dailySales.reduce((s: number, r: any) => s + (Number(r.rechargeSales) || 0), 0);
+    const totalUdharGivenToday = todaySalesRecords.reduce((s: number, r: any) => s + (Number(r.creditSales) || 0), 0);
+    const totalUdharRecoveredToday = todaySalesRecords.reduce((s: number, r: any) => s + (Number(r.udharRecoveredToday) || 0), 0);
+    const adminDailyProfitToday = todaySalesRecords.reduce((s: number, r: any) => s + (Number(r.adminDailyProfit) || 0), 0);
+    const adminDailyProfitMonth = db.dailySales.reduce((s: number, r: any) => s + (Number(r.adminDailyProfit) || 0), 0);
+
+    const latestWithWallet = [...db.dailySales].reverse().find((s: any) => s.rechargeWalletBalance !== undefined && s.rechargeWalletBalance !== '' && s.rechargeWalletBalance !== null);
+    const rechargePaymentsTotal = db.ledgerTransactions
+      .filter((t: any) => t.category === 'Recharge Supplier Payment' && t.status === 'APPROVED')
+      .reduce((s: number, t: any) => s + t.amount, 0);
+    const currentRechargeWallet = latestWithWallet
+      ? Number(latestWithWallet.rechargeWalletBalance)
+      : (Number(db.businessSettings.openingRechargeWallet) || 0) + rechargePaymentsTotal - totalRechargeSalesMonth;
+
     const totalCOGS = db.dailySales.reduce((s: number, r: any) => s + (Number(r.cogs) || 0), 0);
     const operatingExpenses = db.expenses.filter((e: any) => e.status === 'APPROVED' && !e.isPersonal && e.category !== 'Loan EMI' && e.category !== 'Supplier Payment').reduce((s: number, e: any) => s + e.amount, 0);
     const personalWithdrawals = db.expenses.filter((e: any) => e.status === 'APPROVED' && e.isPersonal).reduce((s: number, e: any) => s + e.amount, 0);
@@ -177,8 +189,9 @@ export default function IKMartRecoveryMission() {
     const totalOriginalLoans = db.loans.reduce((s: number, l: any) => s + l.originalAmount, 0);
     const totalMonthlyEmi = db.loans.reduce((s: number, l: any) => s + l.emiAmount, 0);
     const totalLoanInterestPaid = db.loans.reduce((s: number, l: any) => s + l.paymentHistory.reduce((ps: number, p: any) => ps + (p.interest || 0), 0), 0);
-    const grossProfit = totalSalesMonth - totalCOGS;
+    const grossProfit = adminDailyProfitMonth > 0 ? adminDailyProfitMonth : totalSalesMonth - totalCOGS;
     const netProfit = grossProfit - operatingExpenses - totalLoanInterestPaid;
+
     const supplierDetails = db.suppliers.map((sup: any) => ({ ...sup, remaining: sup.openingOutstanding + sup.newPurchases - sup.paymentsMade - sup.returnsAdjustments }));
     const totalSupplierOutstanding = supplierDetails.reduce((s: number, sup: any) => s + sup.remaining, 0);
     const customerDetails = db.customers.map((c: any) => ({ ...c, remaining: c.totalCredit - c.recovered }));
@@ -186,6 +199,7 @@ export default function IKMartRecoveryMission() {
     const totalCustomerRecovered = customerDetails.reduce((s: number, c: any) => s + c.recovered, 0);
     const totalCustomerCreditGiven = customerDetails.reduce((s: number, c: any) => s + c.totalCredit, 0);
     const recoveryPercentage = totalCustomerCreditGiven > 0 ? ((totalCustomerRecovered / totalCustomerCreditGiven) * 100).toFixed(1) : '0.0';
+
     const latestSales = db.dailySales[db.dailySales.length - 1] || { date: TODAY_ISO, openingCash: db.businessSettings.openingCash, cashSales: 0, actualClosingCash: db.businessSettings.openingCash };
     const dayCashExpenses = db.ledgerTransactions.filter((t: any) => t.date === latestSales.date && t.account === 'CASH' && t.type === 'OUTFLOW' && t.category !== 'Cash Deposited to Bank' && t.status === 'APPROVED').reduce((s: number, t: any) => s + t.amount, 0);
     const dayCashDeposited = db.ledgerTransactions.filter((t: any) => t.date === latestSales.date && t.account === 'CASH' && t.type === 'OUTFLOW' && t.category === 'Cash Deposited to Bank' && t.status === 'APPROVED').reduce((s: number, t: any) => s + t.amount, 0);
@@ -196,9 +210,9 @@ export default function IKMartRecoveryMission() {
     const actualDebtRecoveredMonth = db.loans.reduce((s: number, l: any) => s + l.paymentHistory.reduce((ps: number, p: any) => ps + (p.principal || 0), 0), 0) + db.suppliers.reduce((s: number, sup: any) => s + sup.paymentsMade, 0);
 
     return {
-      cashLedger, bankLedger, upiLedger, totalSalesToday, totalSalesMonth, totalRechargeSalesToday,
-      totalUdharGivenToday, totalUdharRecoveredToday, adminDailyProfitToday, currentRechargeWallet, totalCOGS,
-      operatingExpenses, personalWithdrawals, grossProfit, netProfit, totalLoanInterestPaid,
+      cashLedger, bankLedger, upiLedger, totalSalesToday, totalSalesMonth, totalRechargeSalesToday, totalRechargeSalesMonth,
+      totalUdharGivenToday, totalUdharRecoveredToday, adminDailyProfitToday, adminDailyProfitMonth, currentRechargeWallet,
+      rechargePaymentsTotal, totalCOGS, operatingExpenses, personalWithdrawals, grossProfit, netProfit, totalLoanInterestPaid,
       totalOutstandingLoans, totalOriginalLoans, totalMonthlyEmi, supplierDetails, totalSupplierOutstanding,
       customerDetails, totalCustomerUdhar, totalCustomerRecovered, recoveryPercentage,
       latestSales, dayCashExpenses, dayCashDeposited, expectedClosingCash, cashDifference,
@@ -230,6 +244,7 @@ export default function IKMartRecoveryMission() {
         if ((Number(targetSale.udharRecoveredToday) || 0) > 0) newLedgerEntries.push({ id: `TXN-R-${Date.now() + 3}`, date: targetSale.date, account: 'CASH', type: 'INFLOW', category: 'Customer Udhar Recovery', amount: Number(targetSale.udharRecoveredToday), ref: `${targetSale.id}-UDH`, desc: `Daily Udhar Recovery (${targetSale.staffName})`, user: targetSale.staffName, status: 'APPROVED' });
       }
       const netSaleVal = targetSale.cashSales + targetSale.upiSales + targetSale.bankSales + targetSale.creditSales + (Number(targetSale.rechargeSales) || 0) - targetSale.refunds;
+      const updatedEmployees = decision === 'APPROVED' && !targetSale.syncedToLedger
         ? prev.employees.map((emp: any) => emp.name === targetSale.staffName ? { ...emp, achievedSales: (emp.achievedSales || 0) + netSaleVal, upsellCount: (emp.upsellCount || 0) + (Number(targetSale.upsellItems) || 0) } : emp)
         : prev.employees;
       return {
@@ -452,16 +467,34 @@ export default function IKMartRecoveryMission() {
 
           {activeTab === 'sales' && (
             <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
-              <h3 className="text-base font-bold text-white">Daily Sales Submissions</h3>
+              <h3 className="text-base font-bold text-white">Daily Closing &amp; Recharge Submissions</h3>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-950 text-slate-400"><tr><th className="p-3">Date</th><th className="p-3">Staff</th><th className="p-3">Net Sales</th><th className="p-3">Status</th>{ROLE_CONFIG[role].canApprove && <th className="p-3">Action</th>}</tr></thead>
+                  <thead className="bg-slate-950 text-slate-400">
+                    <tr>
+                      <th className="p-3">Date &amp; Staff</th>
+                      <th className="p-3">Cash / UPI / Udhar / Recovery</th>
+                      <th className="p-3">Recharge &amp; Wallet</th>
+                      <th className="p-3">Total Sale</th>
+                      {role === 'OWNER' && <th className="p-3">Admin Profit</th>}
+                      <th className="p-3">Status</th>
+                      {ROLE_CONFIG[role].canApprove && <th className="p-3">Action</th>}
+                    </tr>
+                  </thead>
                   <tbody className="divide-y divide-slate-800">
                     {db.dailySales.map((s: any) => (
                       <tr key={s.id}>
-                        <td className="p-3">{formatDateDDMMYYYY(s.date)}</td>
-                        <td className="p-3">{s.staffName}</td>
-                        <td className="p-3 font-bold">{formatINR(s.cashSales + s.upiSales + s.bankSales + s.creditSales - s.refunds)}</td>
+                        <td className="p-3"><p className="font-bold text-white">{formatDateDDMMYYYY(s.date)}</p><p className="text-slate-400">{s.staffName}</p></td>
+                        <td className="p-3 text-[11px]">
+                          <p>Cash: <span className="text-emerald-400">{formatINR(s.cashSales)}</span> | UPI: <span className="text-purple-400">{formatINR(s.upiSales)}</span></p>
+                          <p>Udhar: <span className="text-amber-400">{formatINR(s.creditSales)}</span> | Recov: <span className="text-sky-400">{formatINR(s.udharRecoveredToday || 0)}</span></p>
+                        </td>
+                        <td className="p-3 text-[11px]">
+                          <p>Recharge: <span className="text-emerald-300 font-bold">{formatINR(s.rechargeSales || 0)}</span></p>
+                          <p className="text-slate-400">Wallet: {s.rechargeWalletBalance !== undefined && s.rechargeWalletBalance !== '' ? formatINR(s.rechargeWalletBalance) : 'Optional'}</p>
+                        </td>
+                        <td className="p-3 font-bold text-white">{formatINR(s.cashSales + s.upiSales + s.bankSales + s.creditSales + (Number(s.rechargeSales) || 0) - s.refunds)}</td>
+                        {role === 'OWNER' && <td className="p-3 font-bold text-emerald-400">{formatINR(s.adminDailyProfit || 0)}</td>}
                         <td className="p-3">{s.status}</td>
                         {ROLE_CONFIG[role].canApprove && (
                           <td className="p-3">
@@ -489,7 +522,7 @@ export default function IKMartRecoveryMission() {
 
           {activeTab === 'expenses' && (
             <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
-              <h3 className="text-base font-bold text-white">Expenses & Personal Withdrawals</h3>
+              <h3 className="text-base font-bold text-white">Daily Expenses &amp; Recharge Supplier Payments</h3>
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-950 text-slate-400"><tr><th className="p-3">Date</th><th className="p-3">Category</th><th className="p-3">Mode</th><th className="p-3">Amount</th><th className="p-3">Status</th>{ROLE_CONFIG[role].canApprove && <th className="p-3">Action</th>}</tr></thead>
                 <tbody className="divide-y divide-slate-800">
@@ -513,7 +546,7 @@ export default function IKMartRecoveryMission() {
           {activeTab === 'loans' && ROLE_CONFIG[role].canSeeSensitive && (
             <div className="space-y-4">
               <div className="flex justify-between items-center">
-                <h3 className="text-base font-bold text-white">Loans & EMI Tracker</h3>
+                <h3 className="text-base font-bold text-white">Loans &amp; EMI Tracker</h3>
                 <button onClick={() => setShowNewLoanModal(true)} className="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">+ Add New Loan</button>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -903,6 +936,202 @@ export default function IKMartRecoveryMission() {
                 ...s,
                 name: String(fd.get('name')).trim() || s.name,
                 contact: String(fd.get('phone')).trim() || s.contact,
+                openingOutstanding: Number(fd.get('opening')) || 0,
+                newPurchases: Number(fd.get('purchases')) || 0,
+                paymentsMade: Number(fd.get('paid')) || 0,
+                dueDate: String(fd.get('dueDate')) || s.dueDate,
+              } : s),
+            });
+            setShowEditSupplierModal(null);
+            notify('Supplier details updated!');
+          }} className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-md w-full space-y-2.5 text-xs">
+            <h3 className="text-base font-bold text-white">Edit Supplier — {showEditSupplierModal.name}</h3>
+            <input name="name" defaultValue={showEditSupplierModal.name} placeholder="Supplier Name" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white font-bold" />
+            <input name="phone" defaultValue={showEditSupplierModal.contact} placeholder="Phone Number" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            <input name="opening" type="number" defaultValue={showEditSupplierModal.openingOutstanding} placeholder="Opening Due (₹)" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            <div className="grid grid-cols-2 gap-2">
+              <input name="purchases" type="number" defaultValue={showEditSupplierModal.newPurchases} placeholder="Purchases (+)" className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+              <input name="paid" type="number" defaultValue={showEditSupplierModal.paymentsMade} placeholder="Paid (-)" className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            </div>
+            <input name="dueDate" type="date" defaultValue={showEditSupplierModal.dueDate} required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            <div className="flex gap-2 pt-2">
+              <button type="submit" className="flex-1 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold">Save Supplier</button>
+              <button type="button" onClick={() => setShowEditSupplierModal(null)} className="px-4 py-2 rounded-xl bg-slate-800 text-white">Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {showSupplierPayModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
+          <form onSubmit={(e: any) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const amt = Number(fd.get('amt'));
+            setDb({ ...db, suppliers: db.suppliers.map((s: any) => s.id === showSupplierPayModal.id ? { ...s, paymentsMade: s.paymentsMade + amt } : s) });
+            setShowSupplierPayModal(null);
+            notify('Supplier payment recorded!');
+          }} className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-md w-full space-y-3 text-xs">
+            <h3 className="text-base font-bold text-white">Pay Supplier — {showSupplierPayModal.name}</h3>
+            <input name="amt" type="number" placeholder="Payment Amount (₹)" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            <div className="flex gap-2">
+              <button type="submit" className="flex-1 py-2 rounded-xl bg-sky-500 text-slate-950 font-bold">Record Payment</button>
+              <button type="button" onClick={() => setShowSupplierPayModal(null)} className="px-4 py-2 rounded-xl bg-slate-800 text-white">Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {showNewCustomerModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
+          <form onSubmit={(e: any) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            setDb({ ...db, customers: [...db.customers, { id: `CUS-${Date.now().toString().slice(-4)}`, name: String(fd.get('name')), phone: String(fd.get('phone')), totalCredit: Number(fd.get('credit')), recovered: 0, nextFollowUp: TODAY_ISO, history: [] }] });
+            setShowNewCustomerModal(false);
+            notify('Customer Udhar added!');
+          }} className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-md w-full space-y-3 text-xs">
+            <h3 className="text-base font-bold text-white">Add Customer Udhar</h3>
+            <input name="name" placeholder="Customer Name" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            <input name="phone" placeholder="Mobile Number" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            <input name="credit" type="number" placeholder="Opening Udhar Amount (₹)" defaultValue="0" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            <div className="flex gap-2">
+              <button type="submit" className="flex-1 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold">Save</button>
+              <button type="button" onClick={() => setShowNewCustomerModal(false)} className="px-4 py-2 rounded-xl bg-slate-800 text-white">Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {showEditCustomerModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
+          <form onSubmit={(e: any) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            setDb({
+              ...db,
+              customers: db.customers.map((c: any) => c.id === showEditCustomerModal.id ? {
+                ...c,
+                name: String(fd.get('name')).trim() || c.name,
+                phone: String(fd.get('phone')).trim() || c.phone,
+                totalCredit: Number(fd.get('credit')) || 0,
+                recovered: Number(fd.get('recovered')) || 0,
+                nextFollowUp: String(fd.get('followUp')) || c.nextFollowUp,
+              } : c),
+            });
+            setShowEditCustomerModal(null);
+            notify('Customer Udhar updated!');
+          }} className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-md w-full space-y-2.5 text-xs">
+            <h3 className="text-base font-bold text-white">Edit Customer — {showEditCustomerModal.name}</h3>
+            <input name="name" defaultValue={showEditCustomerModal.name} placeholder="Customer Name" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white font-bold" />
+            <input name="phone" defaultValue={showEditCustomerModal.phone} placeholder="Mobile Number" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            <div className="grid grid-cols-2 gap-2">
+              <input name="credit" type="number" defaultValue={showEditCustomerModal.totalCredit} placeholder="Total Credit (₹)" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+              <input name="recovered" type="number" defaultValue={showEditCustomerModal.recovered} placeholder="Recovered (₹)" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            </div>
+            <input name="followUp" type="date" defaultValue={showEditCustomerModal.nextFollowUp} required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            <div className="flex gap-2 pt-2">
+              <button type="submit" className="flex-1 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold">Save Customer</button>
+              <button type="button" onClick={() => setShowEditCustomerModal(null)} className="px-4 py-2 rounded-xl bg-slate-800 text-white">Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {showCustomerModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
+          <form onSubmit={(e: any) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const amt = Number(fd.get('amt'));
+            setDb({ ...db, customers: db.customers.map((c: any) => c.id === showCustomerModal.id ? { ...c, recovered: c.recovered + amt } : c) });
+            setShowCustomerModal(null);
+            notify('Udhar recovery recorded!');
+          }} className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-md w-full space-y-3 text-xs">
+            <h3 className="text-base font-bold text-white">Recover Udhar — {showCustomerModal.name}</h3>
+            <input name="amt" type="number" placeholder="Recovered Amount (₹)" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            <div className="flex gap-2">
+              <button type="submit" className="flex-1 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold">Record Recovery</button>
+              <button type="button" onClick={() => setShowCustomerModal(null)} className="px-4 py-2 rounded-xl bg-slate-800 text-white">Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {showNewEmployeeModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
+          <form onSubmit={(e: any) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            setDb({ ...db, employees: [...db.employees, { id: `EMP-${Date.now().toString().slice(-3)}`, name: String(fd.get('name')), role: String(fd.get('role')), designation: 'Floor Staff', baseSalary: Number(fd.get('salary')), monthlyTarget: Number(fd.get('target')), targetBonus: Number(fd.get('bonus')), achievedSales: 0, upsellCount: 0, upsellBonusPerItem: 50, presentDays: 1, lateDays: 0, bonus: 0 }] });
+            setShowNewEmployeeModal(false);
+            notify('Staff member added!');
+          }} className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-md w-full space-y-3 text-xs">
+            <h3 className="text-base font-bold text-white">Add Staff Member</h3>
+            <input name="name" placeholder="Full Name" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            <select name="role" className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white"><option value="STAFF">STAFF</option><option value="MANAGER">MANAGER</option><option value="ACCOUNTANT">ACCOUNTANT</option></select>
+            <input name="salary" type="number" placeholder="Base Salary (₹)" defaultValue="15000" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            <input name="target" type="number" placeholder="Monthly Sales Target (₹)" defaultValue="300000" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            <input name="bonus" type="number" placeholder="Extra Target Bonus (₹)" defaultValue="3500" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            <div className="flex gap-2">
+              <button type="submit" className="flex-1 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold">Save Staff</button>
+              <button type="button" onClick={() => setShowNewEmployeeModal(false)} className="px-4 py-2 rounded-xl bg-slate-800 text-white">Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {showTargetModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
+          <form onSubmit={(e: any) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const newName = String(fd.get('name')).trim() || showTargetModal.name;
+            setDb({ ...db, employees: db.employees.map((emp: any) => emp.id === showTargetModal.id ? { ...emp, name: newName, role: String(fd.get('empRole')), monthlyTarget: Number(fd.get('target')), targetBonus: Number(fd.get('bonus')), upsellBonusPerItem: Number(fd.get('upsell')) } : emp) });
+            setShowTargetModal(null);
+            notify(`Updated name & target for ${newName}!`);
+          }} className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-md w-full space-y-3 text-xs">
+            <h3 className="text-base font-bold text-white">Edit Staff Name, Role &amp; Bonus — {showTargetModal.name}</h3>
+            <input name="name" type="text" defaultValue={showTargetModal.name} placeholder="Full Name" required className="w-full bg-slate-950 border border-amber-500/40 rounded-lg p-2 text-white font-bold" />
+            <select name="empRole" defaultValue={showTargetModal.role} className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white">
+              <option value="OWNER">OWNER</option><option value="MANAGER">MANAGER</option><option value="ACCOUNTANT">ACCOUNTANT</option><option value="STAFF">STAFF</option>
+            </select>
+            <input name="target" type="number" defaultValue={showTargetModal.monthlyTarget} placeholder="Monthly Target (₹)" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            <input name="bonus" type="number" defaultValue={showTargetModal.targetBonus} placeholder="Extra Bonus on Unlock (₹)" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            <input name="upsell" type="number" defaultValue={showTargetModal.upsellBonusPerItem || 50} placeholder="Per Up-Sell Combo Bonus (₹)" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            <div className="flex gap-2">
+              <button type="submit" className="flex-1 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold">Save Changes</button>
+              <button type="button" onClick={() => setShowTargetModal(null)} className="px-4 py-2 rounded-xl bg-slate-800 text-white">Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {showLedgerModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
+          <form onSubmit={(e: any) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            setDb({ ...db, ledgerTransactions: [...db.ledgerTransactions, { id: `TXN-${Date.now()}`, date: TODAY_ISO, account: String(fd.get('acc')), type: String(fd.get('dir')), category: String(fd.get('cat')), amount: Number(fd.get('amt')), ref: String(fd.get('ref')), desc: String(fd.get('cat')), user: ROLE_CONFIG[role].user, status: 'APPROVED' }] });
+            setShowLedgerModal(false);
+            notify('Ledger entry posted!');
+          }} className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-md w-full space-y-3 text-xs">
+            <h3 className="text-base font-bold text-white">Post Ledger Entry</h3>
+            <select name="acc" className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white"><option value="CASH">CASH</option><option value="BANK">BANK</option><option value="UPI">PHONEPE / UPI</option></select>
+            <select name="dir" className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white"><option value="INFLOW">INFLOW (+)</option><option value="OUTFLOW">OUTFLOW (-)</option></select>
+            <input name="cat" placeholder="Category (e.g. Cash Deposit)" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            <input name="amt" type="number" placeholder="Amount (₹)" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            <input name="ref" placeholder="Reference #" defaultValue={`REF-${Date.now().toString().slice(-4)}`} required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white" />
+            <div className="flex gap-2">
+              <button type="submit" className="flex-1 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold">Post</button>
+              <button type="button" onClick={() => setShowLedgerModal(false)} className="px-4 py-2 rounded-xl bg-slate-800 text-white">Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}               contact: String(fd.get('phone')).trim() || s.contact,
                 openingOutstanding: Number(fd.get('opening')) || 0,
                 newPurchases: Number(fd.get('purchases')) || 0,
                 paymentsMade: Number(fd.get('paid')) || 0,
